@@ -3,6 +3,10 @@ import SwiftUI
 
 @main
 struct VisionApp: App {
+    @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
+    @AppStorage(Settings.showInMenuBar) private var showInMenuBar = false
+    @State private var state: AppState
+
     init() {
         // Used by scripts/build-app.sh: `Vision --render-icon <out.iconset>`.
         let args = CommandLine.arguments
@@ -15,13 +19,97 @@ struct VisionApp: App {
                 exit(1)
             }
         }
+        _state = State(initialValue: AppState())
     }
 
     var body: some Scene {
-        Window("Vision", id: AppMode.mainWindowID) { Text("Vision") }
+        Window("Vision", id: AppMode.mainWindowID) {
+            MainView()
+                .environment(state)
+                .frame(minWidth: 480, minHeight: 320)
+        }
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 968, height: 586)
+        .defaultLaunchBehavior(showInMenuBar ? .suppressed : .presented)
+
+        MenuBarExtra(isInserted: $showInMenuBar) {
+            MainView(inPanel: true)
+                .environment(state)
+                .frame(width: 640, height: 402)
+        } label: {
+            MenuBarLabel()
+        }
+        .menuBarExtraStyle(.window)
     }
 }
 
+private struct MenuBarLabel: View {
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Image(systemName: "video.fill")
+            .accessibilityLabel("Vision")
+            .onAppear { AppMode.openWindow = openWindow }
+    }
+}
+
+@MainActor
 enum AppMode {
     static let mainWindowID = "main"
+
+    /// Captured from the menu bar icon so the window can be reopened from app-level code.
+    static var openWindow: OpenWindowAction?
+
+    /// Menu bar mode hides the Dock icon; window mode shows it.
+    static func applyActivationPolicy(menuBar: Bool) {
+        NSApp.setActivationPolicy(menuBar ? .accessory : .regular)
+    }
+
+    /// Driven by the stored setting (see AppDelegate), not by the toggle's view:
+    /// the toggle lives inside the very window or panel this closes.
+    static func switchTo(menuBar: Bool) {
+        applyActivationPolicy(menuBar: menuBar)
+        if menuBar {
+            mainWindow?.close()
+        } else {
+            if let window = mainWindow {
+                window.makeKeyAndOrderFront(nil)
+            } else {
+                openWindow?(id: mainWindowID)
+            }
+            NSApp.activate()
+        }
+    }
+
+    private static var mainWindow: NSWindow? {
+        NSApp.windows.first { window in
+            guard let id = window.identifier?.rawValue else { return false }
+            return id == mainWindowID || id.hasPrefix(mainWindowID + "-")
+        }
+    }
+}
+
+extension UserDefaults {
+    /// KVO-observable mirror of the showInMenuBar key (name must match the key).
+    @objc dynamic var showInMenuBar: Bool { bool(forKey: Settings.showInMenuBar) }
+}
+
+@MainActor
+final class AppDelegate: NSObject, NSApplicationDelegate {
+    private var menuBarObservation: NSKeyValueObservation?
+
+    func applicationWillFinishLaunching(_ notification: Notification) {
+        AppMode.applyActivationPolicy(menuBar: UserDefaults.standard.showInMenuBar)
+        NSApp.appearance = NSAppearance(named: .darkAqua)
+    }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        menuBarObservation = UserDefaults.standard.observe(\.showInMenuBar, options: [.old, .new]) { _, change in
+            guard let menuBar = change.newValue, menuBar != change.oldValue else { return }
+            // Next run loop turn: let SwiftUI finish updating the toggle and scenes first.
+            DispatchQueue.main.async { AppMode.switchTo(menuBar: menuBar) }
+        }
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
 }
