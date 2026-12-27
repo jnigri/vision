@@ -6,6 +6,7 @@ struct SettingsView: View {
     @Environment(AppState.self) private var state
     @AppStorage(Settings.showInMenuBar) private var showInMenuBar = false
     @AppStorage(Settings.highQualityGrid) private var highQualityGrid = false
+    @AppStorage(Settings.alertSound) private var alertSound = false
     @State private var address = ""
     @State private var streamPort = 554
     @State private var username = ""
@@ -46,6 +47,25 @@ struct SettingsView: View {
                 Text("The password is stored in your Mac's Keychain.").foregroundStyle(.secondary)
             }
 
+            if state.recorder.isComplete {
+                Section {
+                    ForEach(state.cameras) { camera in
+                        Toggle(camera.name, isOn: alert(for: camera.id))
+                    }
+                    Toggle("Play a sound", isOn: $alertSound)
+                        .disabled(state.alertCameras.isEmpty)
+                    if let problem = state.motion.problem {
+                        Label(problem.localizedDescription, systemImage: "exclamationmark.triangle.fill")
+                            .foregroundStyle(.orange)
+                    }
+                } header: {
+                    Text("Motion alerts")
+                } footer: {
+                    Text("Vision's icon turns red while a chosen camera sees motion. Uses the motion detection set up on the recorder.")
+                        .foregroundStyle(.secondary)
+                }
+            }
+
             Section("Display") {
                 Toggle(isOn: $showInMenuBar) {
                     Text("Show in menu bar")
@@ -60,6 +80,14 @@ struct SettingsView: View {
         .formStyle(.grouped)
         .scrollContentBackground(.hidden)
         .onAppear(perform: load)
+    }
+
+    private func alert(for camera: Int) -> Binding<Bool> {
+        Binding {
+            state.alertCameras.contains(camera)
+        } set: { isOn in
+            if isOn { state.alertCameras.insert(camera) } else { state.alertCameras.remove(camera) }
+        }
     }
 
     private var candidate: Recorder? {

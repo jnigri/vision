@@ -37,20 +37,36 @@ struct VisionApp: App {
                 .environment(state)
                 .frame(width: 640, height: 402)
         } label: {
-            MenuBarLabel()
+            MenuBarLabel(hasMotion: !state.motion.active.isEmpty)
         }
         .menuBarExtraStyle(.window)
+        // In window mode the Dock icon gets a red badge instead.
+        .onChange(of: state.motion.active.isEmpty) { _, isQuiet in
+            NSApp.dockTile.badgeLabel = isQuiet ? nil : "!"
+        }
     }
 }
 
 private struct MenuBarLabel: View {
+    let hasMotion: Bool
+
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(systemName: "video.fill")
-            .accessibilityLabel("Vision")
+        Image(nsImage: hasMotion ? Self.alertIcon : Self.icon)
+            .accessibilityLabel(hasMotion ? "Vision, motion" : "Vision")
             .onAppear { AppMode.openWindow = openWindow }
     }
+
+    private static let icon = NSImage(systemSymbolName: "video.fill", accessibilityDescription: nil) ?? NSImage()
+
+    /// The menu bar draws template images in its own color, so the red one must not be a template.
+    private static let alertIcon: NSImage = {
+        let red = NSImage.SymbolConfiguration(paletteColors: [.systemRed])
+        let image = icon.withSymbolConfiguration(red) ?? icon
+        image.isTemplate = false
+        return image
+    }()
 }
 
 @MainActor

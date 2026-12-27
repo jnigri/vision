@@ -101,7 +101,8 @@ struct MainView: View {
     }
 
     private func tile(_ camera: Camera, quality: StreamSource.Quality) -> some View {
-        CameraTile(source: state.recorder.source(channel: camera.id, quality: quality), name: camera.name)
+        CameraTile(source: state.recorder.source(channel: camera.id, quality: quality), name: camera.name,
+                   hasMotion: state.motion.active.contains(camera.id))
             .id("\(camera.id)-\(quality.rawValue)")
     }
 
@@ -152,6 +153,7 @@ struct GridLayout: Equatable {
 struct CameraTile: View {
     let source: StreamSource
     let name: String
+    let hasMotion: Bool
 
     @State private var status = StreamStatus.connecting
 
@@ -184,13 +186,13 @@ struct CameraTile: View {
                 .font(.caption.weight(.medium))
                 .padding(.horizontal, 7)
                 .padding(.vertical, 3)
-                .background(.black.opacity(0.55), in: .capsule)
+                .background(hasMotion ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.55)), in: .capsule)
                 .padding(7)
         }
         .clipShape(.rect(cornerRadius: 6))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(name)
+        .accessibilityLabel(hasMotion ? "\(name), motion" : name)
         .accessibilityAddTraits(.isButton)
     }
 }

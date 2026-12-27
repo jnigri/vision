@@ -1,3 +1,4 @@
+import AppKit
 import Observation
 import SwiftUI
 
@@ -9,6 +10,8 @@ enum Settings {
     static let streamPort = "streamPort"
     static let username = "username"
     static let cameraNames = "cameraNames"
+    static let alertCameras = "alertCameras"
+    static let alertSound = "alertSound"
 }
 
 struct Camera: Identifiable, Equatable {
@@ -23,6 +26,14 @@ final class AppState {
     private(set) var cameras: [Camera]
     /// Bumped to restart every stream.
     private(set) var generation = 0
+    let motion = MotionMonitor()
+    /// Cameras whose motion turns the icon red. None by default.
+    var alertCameras: Set<Int> = [] {
+        didSet {
+            UserDefaults.standard.set(alertCameras.sorted(), forKey: Settings.alertCameras)
+            watchMotion()
+        }
+    }
 
     init() {
         let defaults = UserDefaults.standard
@@ -34,6 +45,11 @@ final class AppState {
         if !recorder.username.isEmpty { recorder.password = PasswordStore.read() ?? "" }
         self.recorder = recorder
         cameras = Self.cameras(defaults.stringArray(forKey: Settings.cameraNames) ?? [])
+        alertCameras = Set(defaults.array(forKey: Settings.alertCameras) as? [Int] ?? [])
+        motion.onAlert = {
+            if UserDefaults.standard.bool(forKey: Settings.alertSound) { NSSound(named: "Glass")?.play() }
+        }
+        watchMotion()
     }
 
     /// For tests: a signed-in state that touches neither Keychain nor stored settings.
@@ -59,6 +75,7 @@ final class AppState {
         recorder = candidate
         cameras = Self.cameras(names)
         generation += 1
+        watchMotion()
     }
 
     func forget() {
@@ -68,11 +85,17 @@ final class AppState {
         recorder.username = ""
         recorder.password = ""
         cameras = []
+        watchMotion()
     }
 
     func reload() {
         LoginGate.reset()
         generation += 1
+        watchMotion()
+    }
+
+    private func watchMotion() {
+        motion.watch(alertCameras.intersection(cameras.map(\.id)), on: recorder)
     }
 
     private static func cameras(_ names: [String]) -> [Camera] {
