@@ -16,7 +16,7 @@ Watch the cameras of a Dahua recorder from your Mac, in a window or from the men
 You need macOS 15 or later and Xcode.
 
 ```sh
-make install
+mise run install   # or: make install
 ```
 
 Open Vision, enter the recorder's address, username and password, and press Connect. macOS asks once for
@@ -29,9 +29,9 @@ video is enough. After a refused login Vision doesn't retry, because recorders l
 ## Build and test
 
 ```sh
-make app      # builds Vision.app
-make run      # builds and opens it
-swift test    # needs Xcode selected, or DEVELOPER_DIR set to it
+mise run app    # builds Vision.app
+mise run run    # builds and opens it
+mise run test   # runs the tests
 ```
 
 To also test against a real recorder, set `VISION_HOST`, `VISION_USER` and `VISION_PASSWORD`. One of these tests

@@ -1,0 +1,16 @@
+[tasks.app]
+description = "Build Vision.app"
+run = "make app"
+
+[tasks.run]
+description = "Build and open Vision.app"
+run = "make run"
+
+[tasks.install]
+description = "Build Vision.app and copy it to Applications"
+run = "make install"
+
+[tasks.test]
+description = "Run the tests"
+env = { DEVELOPER_DIR = "/Applications/Xcode.app/Contents/Developer" }
+run = "swift test --scratch-path .build/test"
