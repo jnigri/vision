@@ -57,6 +57,14 @@ final class LiveTests: XCTestCase {
         } catch { XCTAssertEqual(error as? StreamError, .unreachable) }
     }
 
+    func testMotionSubscriptionIsAccepted() async throws {
+        for try await event in MotionListener.events(from: try recorder()) {
+            XCTAssertEqual(event, .connected)
+            return
+        }
+        XCTFail("ended without an answer")
+    }
+
     func testWrongPasswordIsReportedOnce() async throws {
         var recorder = try recorder()
         recorder.password = "wrong"
