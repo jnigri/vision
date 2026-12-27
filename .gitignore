@@ -1,0 +1,9 @@
+.build/
+.swiftpm/
+Vision.app/
+.DS_Store
+.env*
+*.xcuserstate
+xcuserdata/
+.vscode/
+.idea/
