@@ -22,8 +22,10 @@ ICONSET="$(mktemp -d)/AppIcon.iconset"
 "$BIN" --render-icon "$ICONSET"
 iconutil -c icns "$ICONSET" -o "$APP/Contents/Resources/AppIcon.icns"
 
-# A stable identity keeps Keychain access and the Local Network permission across rebuilds;
-# ad-hoc signing changes the app's identity on every build, so macOS asks again.
+# A stable identity keeps the Local Network permission across rebuilds; ad-hoc signing changes
+# the app's identity on every build. Keychain is stricter: for a certificate without an Apple
+# team it trusts one exact build, so it asks for the login password again after a code change.
+# Set SIGN_IDENTITY to an "Apple Development" certificate to avoid that.
 # "Zone Dev" is the self-signed certificate already used for Zone.
 IDENTITY="${SIGN_IDENTITY:-Zone Dev}"
 if security find-certificate -c "$IDENTITY" >/dev/null 2>&1; then

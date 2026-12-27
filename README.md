@@ -20,7 +20,8 @@ make install
 ```
 
 Open Vision, enter the recorder's address, username and password, and press Connect. macOS asks once for
-access to the local network. The password is stored in Keychain. A recorder user that can only watch live
+access to the local network. The password is stored in Keychain; after an update built from changed code, macOS may
+ask you to let Vision read it again. A recorder user that can only watch live
 video is enough. After a refused login Vision doesn't retry, because recorders lock accounts.
 
 **Keyboard:** 1 to 9 opens a camera, ← and → go to the previous or next one, Escape goes back, ⌘, opens Settings.
