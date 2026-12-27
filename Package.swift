@@ -9,6 +9,11 @@ let package = Package(
             name: "Vision",
             path: "Sources/Vision",
             swiftSettings: [.swiftLanguageMode(.v5)]
+        ),
+        .testTarget(
+            name: "VisionTests",
+            dependencies: ["Vision"],
+            swiftSettings: [.swiftLanguageMode(.v5)]
         )
     ]
 )
