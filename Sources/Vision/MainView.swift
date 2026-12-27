@@ -194,7 +194,7 @@ struct CameraTile: View {
                 Text(name)
                 switch alerts {
                 case .off: EmptyView()
-                case .on: Image(systemName: "bell.fill").imageScale(.small)
+                case .on: Image(systemName: "bell.fill").imageScale(.small).foregroundStyle(hasMotion ? .white : .green)
                 case .disconnected: Image(systemName: "bell.slash.fill").imageScale(.small).foregroundStyle(.orange)
                 }
             }
