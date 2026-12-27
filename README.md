@@ -8,6 +8,7 @@ Watch the cameras of a Dahua recorder from your Mac, in a window or from the men
 
 - **All cameras at a glance.** Click one to see it in full quality, click again to go back.
 - **Menu bar mode** (Settings) hides the Dock icon and shows the cameras in a panel next to the clock.
+  Opening Vision again brings up the window.
 - **Only streams when you look.** Closing the panel, or hiding or covering the window, disconnects after a few seconds.
 - **Nothing to install.** Streams are decoded by macOS, H.264 and H.265. There is no sound.
 

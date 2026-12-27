@@ -72,13 +72,17 @@ enum AppMode {
         if menuBar {
             mainWindow?.close()
         } else {
-            if let window = mainWindow {
-                window.makeKeyAndOrderFront(nil)
-            } else {
-                openWindow?(id: mainWindowID)
-            }
-            NSApp.activate()
+            showWindow()
         }
+    }
+
+    static func showWindow() {
+        if let window = mainWindow {
+            window.makeKeyAndOrderFront(nil)
+        } else {
+            openWindow?(id: mainWindowID)
+        }
+        NSApp.activate()
     }
 
     private static var mainWindow: NSWindow? {
@@ -109,6 +113,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             // Next run loop turn: let SwiftUI finish updating the toggle and scenes first.
             DispatchQueue.main.async { AppMode.switchTo(menuBar: menuBar) }
         }
+    }
+
+    /// Opening Vision again from Spotlight or Finder. In menu bar mode nothing else would
+    /// happen, and the app would look dead.
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows: Bool) -> Bool {
+        guard UserDefaults.standard.showInMenuBar else { return true }
+        AppMode.showWindow()
+        return false
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
