@@ -5,10 +5,10 @@ struct MainView: View {
     var inPanel = false
 
     @Environment(AppState.self) private var state
-    @Environment(\.openWindow) private var openWindow
     @AppStorage(Settings.highQualityGrid) private var highQualityGrid = false
     @State private var selected: Int?
     @State private var showSettings = false
+    @State private var isWindowOpen = false
     @FocusState private var focused: Bool
 
     var body: some View {
@@ -23,7 +23,15 @@ struct MainView: View {
         .background(Color(white: 0.07))
         .ignoresSafeArea()
         .onExitCommand { back() }
+        .onReceive(Self.windowChanges) { _ in isWindowOpen = AppMode.isWindowOpen }
     }
+
+    /// Any window appearing or going away, including the panel itself each time it opens.
+    private static let windowChanges = NotificationCenter.default.publisher(for: NSWindow.didChangeOcclusionStateNotification)
+        .merge(with: NotificationCenter.default.publisher(for: NSWindow.didBecomeKeyNotification))
+        .merge(with: NotificationCenter.default.publisher(for: NSWindow.willCloseNotification))
+        // Next run loop turn: a closing window still counts as visible during the notification.
+        .receive(on: DispatchQueue.main)
 
     private var header: some View {
         HStack(spacing: 14) {
@@ -35,9 +43,8 @@ struct MainView: View {
             if state.recorder.isComplete, !showSettings {
                 button("arrow.clockwise", "Reconnect") { state.reload() }
                 if inPanel {
-                    button("macwindow", "Open in a window") {
-                        openWindow(id: AppMode.mainWindowID)
-                        NSApp.activate()
+                    button("macwindow", isWindowOpen ? "Show the window" : "Open in a window", isOn: isWindowOpen) {
+                        AppMode.showWindow()
                     }
                 }
                 button("gearshape", "Settings") { showSettings = true }
@@ -108,11 +115,12 @@ struct MainView: View {
             .id("\(camera.id)-\(quality.rawValue)")
     }
 
-    private func button(_ symbol: String, _ help: String, action: @escaping () -> Void) -> some View {
+    private func button(_ symbol: String, _ help: String, isOn: Bool = false, action: @escaping () -> Void) -> some View {
         Button(help, systemImage: symbol, action: action)
             .labelStyle(.iconOnly)
             .buttonStyle(.plain)
-            .foregroundStyle(.secondary)
+            .fontWeight(isOn ? .bold : nil)
+            .foregroundStyle(isOn ? .primary : .secondary)
             .help(help)
     }
 

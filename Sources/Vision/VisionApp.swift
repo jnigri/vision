@@ -94,11 +94,18 @@ enum AppMode {
 
     static func showWindow() {
         if let window = mainWindow {
+            window.deminiaturize(nil)
             window.makeKeyAndOrderFront(nil)
         } else {
             openWindow?(id: mainWindowID)
         }
         NSApp.activate()
+    }
+
+    /// Open, even if minimized or behind other windows.
+    static var isWindowOpen: Bool {
+        guard let window = mainWindow else { return false }
+        return window.isVisible || window.isMiniaturized
     }
 
     private static var mainWindow: NSWindow? {
