@@ -102,7 +102,8 @@ struct MainView: View {
 
     private func tile(_ camera: Camera, quality: StreamSource.Quality) -> some View {
         CameraTile(source: state.recorder.source(channel: camera.id, quality: quality), name: camera.name,
-                   hasMotion: state.motion.active.contains(camera.id))
+                   hasMotion: state.motion.active.contains(camera.id),
+                   alerts: !state.motion.cameras.contains(camera.id) ? .off : state.motion.isConnected ? .on : .disconnected)
             .id("\(camera.id)-\(quality.rawValue)")
     }
 
@@ -151,9 +152,14 @@ struct GridLayout: Equatable {
 }
 
 struct CameraTile: View {
+    enum Alerts {
+        case off, on, disconnected
+    }
+
     let source: StreamSource
     let name: String
     let hasMotion: Bool
+    let alerts: Alerts
 
     @State private var status = StreamStatus.connecting
 
@@ -182,17 +188,33 @@ struct CameraTile: View {
         }
         // Top left: recorders usually burn the time in at the top right and the name at the bottom left.
         .overlay(alignment: .topLeading) {
-            Text(name)
-                .font(.caption.weight(.medium))
-                .padding(.horizontal, 7)
-                .padding(.vertical, 3)
-                .background(hasMotion ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.55)), in: .capsule)
-                .padding(7)
+            HStack(spacing: 4) {
+                Text(name)
+                switch alerts {
+                case .off: EmptyView()
+                case .on: Image(systemName: "bell.fill").imageScale(.small)
+                case .disconnected: Image(systemName: "bell.slash.fill").imageScale(.small).foregroundStyle(.orange)
+                }
+            }
+            .help(alertsDescription ?? "")
+            .font(.caption.weight(.medium))
+            .padding(.horizontal, 7)
+            .padding(.vertical, 3)
+            .background(hasMotion ? AnyShapeStyle(.red) : AnyShapeStyle(.black.opacity(0.55)), in: .capsule)
+            .padding(7)
         }
         .clipShape(.rect(cornerRadius: 6))
         .contentShape(.rect)
         .accessibilityElement(children: .combine)
-        .accessibilityLabel(hasMotion ? "\(name), motion" : name)
+        .accessibilityLabel([name, hasMotion ? "motion" : nil, alertsDescription].compactMap { $0 }.joined(separator: ", "))
         .accessibilityAddTraits(.isButton)
+    }
+
+    private var alertsDescription: String? {
+        switch alerts {
+        case .off: nil
+        case .on: "Motion alerts on"
+        case .disconnected: "Motion alerts not connected"
+        }
     }
 }

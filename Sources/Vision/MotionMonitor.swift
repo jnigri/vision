@@ -8,12 +8,15 @@ final class MotionMonitor {
     /// Cameras with motion now or a few seconds ago.
     private(set) var active: Set<Int> = []
     private(set) var problem: StreamError?
+    /// The cameras being watched, whether or not the recorder can be reached.
+    private(set) var cameras: Set<Int> = []
+    /// True while the recorder is sending its events.
+    private(set) var isConnected = false
 
     /// Called when a camera goes from quiet to motion.
     @ObservationIgnored var onAlert: () -> Void = {}
 
     private let hold: Duration
-    @ObservationIgnored private var cameras: Set<Int> = []
     @ObservationIgnored private var endings: [Int: Task<Void, Never>] = [:]
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var activity: NSObjectProtocol?
@@ -29,6 +32,7 @@ final class MotionMonitor {
         listening = nil
         clear()
         problem = nil
+        isConnected = false
         self.cameras = cameras
         guard !cameras.isEmpty, recorder.isComplete else {
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
@@ -67,6 +71,7 @@ final class MotionMonitor {
         switch event {
         case .connected:
             problem = nil
+            isConnected = true
         case .started(let camera):
             guard cameras.contains(camera) else { return }
             endings.removeValue(forKey: camera)?.cancel()
@@ -84,6 +89,7 @@ final class MotionMonitor {
     private func failed(_ error: StreamError) {
         // The end of an ongoing motion would be missed.
         clear()
+        isConnected = false
         problem = error
     }
 

@@ -12,6 +12,7 @@ Watch the cameras of a Dahua recorder from your Mac, in a window or from the men
 - **Only streams when you look.** Closing the panel, or hiding or covering the window, disconnects after a few seconds.
 - **Motion alerts** (Settings, off by default). Pick cameras, and Vision's icon turns red while one of them sees motion,
   with a sound if you like. The recorder does the detecting, so this needs no video and works with the window closed.
+  A bell next to a camera's name shows that it is watched; a crossed-out bell means the recorder can't be reached.
 - **Nothing to install.** Streams are decoded by macOS, H.264 and H.265. There is no sound.
 
 ## Install

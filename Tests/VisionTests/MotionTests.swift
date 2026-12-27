@@ -57,6 +57,11 @@ final class MotionTests: XCTestCase {
         // An incomplete recorder keeps the monitor offline.
         monitor.watch([2], on: Recorder())
 
+        XCTAssertEqual(monitor.cameras, [2])
+        XCTAssertFalse(monitor.isConnected)
+        monitor.handle(.connected)
+        XCTAssertTrue(monitor.isConnected)
+
         monitor.handle(.started(camera: 1))
         XCTAssertEqual(monitor.active, [])
         monitor.handle(.started(camera: 2))
