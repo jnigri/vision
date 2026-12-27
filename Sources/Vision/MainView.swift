@@ -102,8 +102,9 @@ struct MainView: View {
 
     private func tile(_ camera: Camera, quality: StreamSource.Quality) -> some View {
         CameraTile(source: state.recorder.source(channel: camera.id, quality: quality), name: camera.name,
-                   hasMotion: state.motion.active.contains(camera.id),
-                   alerts: !state.motion.cameras.contains(camera.id) ? .off : state.motion.isConnected ? .on : .disconnected)
+                   hasMotion: state.motion.alerting.contains(camera.id),
+                   alerts: !state.motion.cameras.contains(camera.id) ? .off : state.motion.isConnected ? .on : .disconnected,
+                   onVisible: { state.motion.viewing(camera.id, $0) })
             .id("\(camera.id)-\(quality.rawValue)")
     }
 
@@ -160,13 +161,14 @@ struct CameraTile: View {
     let name: String
     let hasMotion: Bool
     let alerts: Alerts
+    let onVisible: (Bool) -> Void
 
     @State private var status = StreamStatus.connecting
 
     var body: some View {
         ZStack {
             Color.black
-            VideoView(source: source, status: $status)
+            VideoView(source: source, status: $status, onVisible: onVisible)
             switch status {
             case .playing: EmptyView()
             case .connecting: ProgressView().controlSize(.small)

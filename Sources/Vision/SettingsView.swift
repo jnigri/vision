@@ -61,7 +61,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Motion alerts")
                 } footer: {
-                    Text("Vision's icon turns red while a chosen camera sees motion. Uses the motion detection set up on the recorder.")
+                    Text("Vision's icon turns red when a chosen camera sees motion, until you look at that camera. Uses the motion detection set up on the recorder.")
                         .foregroundStyle(.secondary)
                 }
             }

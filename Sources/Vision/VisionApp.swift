@@ -37,11 +37,11 @@ struct VisionApp: App {
                 .environment(state)
                 .frame(width: 640, height: 402)
         } label: {
-            MenuBarLabel(hasMotion: !state.motion.active.isEmpty)
+            MenuBarLabel(hasMotion: !state.motion.alerting.isEmpty)
         }
         .menuBarExtraStyle(.window)
         // In window mode the Dock icon gets a red badge instead.
-        .onChange(of: state.motion.active.isEmpty) { _, isQuiet in
+        .onChange(of: state.motion.alerting.isEmpty) { _, isQuiet in
             NSApp.dockTile.badgeLabel = isQuiet ? nil : "!"
         }
     }

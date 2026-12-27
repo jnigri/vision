@@ -94,18 +94,25 @@ final class LiveTests: XCTestCase {
         app.activate()
         defer { window.close() }
 
-        await pump(app, seconds: 3)
+        // The recorder may need a moment to release the streams of the previous test.
+        for _ in 0..<12 {
+            await pump(app, seconds: 1)
+            if playing(in: window.contentView) == 4 { break }
+        }
         try shoot(window, "grid")
         XCTAssertEqual(playing(in: window.contentView), 4)
+        XCTAssertEqual(state.motion.visibleCameras, [1, 2, 3, 4])
 
         press("2", 19, in: window)
         await pump(app, seconds: 2.5)
         try shoot(window, "single")
         XCTAssertEqual(playing(in: window.contentView), 1)
+        XCTAssertEqual(state.motion.visibleCameras, [2])
 
         window.orderOut(nil)
         await pump(app, seconds: 4)
         XCTAssertEqual(playing(in: window.contentView), 0)
+        XCTAssertEqual(state.motion.visibleCameras, [])
 
         window.makeKeyAndOrderFront(nil)
         await pump(app, seconds: 2)

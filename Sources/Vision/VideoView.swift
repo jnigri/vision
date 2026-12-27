@@ -94,6 +94,8 @@ final class SampleSink: @unchecked Sendable {
 /// closed menu bar panel, minimized or covered window, display asleep.
 final class StreamView: NSView {
     var onStatus: ((StreamStatus) -> Void)?
+    /// Called when the picture appears on screen or leaves it.
+    var onVisible: ((Bool) -> Void)?
 
     private let display = AVSampleBufferDisplayLayer()
     private var source: StreamSource?
@@ -102,6 +104,7 @@ final class StreamView: NSView {
     private var task: Task<Void, Never>?
     private var pendingStop: Task<Void, Never>?
     private var run = 0
+    private var isVisible = false
 
     override init(frame: NSRect) {
         super.init(frame: frame)
@@ -122,6 +125,7 @@ final class StreamView: NSView {
     func close() {
         source = nil
         onStatus = nil
+        report(visible: false)
         stop()
     }
 
@@ -137,7 +141,9 @@ final class StreamView: NSView {
     }
 
     @objc private func visibilityChanged() {
-        if window?.occlusionState.contains(.visible) == true {
+        let isVisible = source != nil && window?.occlusionState.contains(.visible) == true
+        report(visible: isVisible)
+        if isVisible {
             pendingStop?.cancel()
             pendingStop = nil
             start()
@@ -148,6 +154,13 @@ final class StreamView: NSView {
                 if !Task.isCancelled { self?.stop() }
             }
         }
+    }
+
+    private func report(visible: Bool) {
+        guard visible != isVisible, let onVisible else { return }
+        isVisible = visible
+        // Next run loop turn: this can be reached while SwiftUI is updating views.
+        DispatchQueue.main.async { onVisible(visible) }
     }
 
     private func stop() {
@@ -214,11 +227,13 @@ final class StreamView: NSView {
 struct VideoView: NSViewRepresentable {
     let source: StreamSource
     @Binding var status: StreamStatus
+    let onVisible: (Bool) -> Void
 
     func makeNSView(context: Context) -> StreamView { StreamView() }
 
     func updateNSView(_ view: StreamView, context: Context) {
         view.onStatus = { status = $0 }
+        view.onVisible = onVisible
         view.play(source)
     }
 

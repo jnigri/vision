@@ -7,6 +7,10 @@ import Observation
 final class MotionMonitor {
     /// Cameras with motion now or a few seconds ago.
     private(set) var active: Set<Int> = []
+    /// Cameras that saw motion while they weren't on screen, until they are looked at.
+    private(set) var missed: Set<Int> = []
+    /// Cameras to show in red.
+    var alerting: Set<Int> { active.union(missed) }
     private(set) var problem: StreamError?
     /// The cameras being watched, whether or not the recorder can be reached.
     private(set) var cameras: Set<Int> = []
@@ -18,6 +22,9 @@ final class MotionMonitor {
 
     private let hold: Duration
     @ObservationIgnored private var endings: [Int: Task<Void, Never>] = [:]
+    @ObservationIgnored private var acknowledgements: [Int: Task<Void, Never>] = [:]
+    /// How many views show each camera: it can be in the window and in the menu bar panel.
+    @ObservationIgnored private var viewers: [Int: Int] = [:]
     @ObservationIgnored private var listening: Task<Void, Never>?
     @ObservationIgnored private var activity: NSObjectProtocol?
 
@@ -34,6 +41,7 @@ final class MotionMonitor {
         problem = nil
         isConnected = false
         self.cameras = cameras
+        missed.formIntersection(cameras)
         guard !cameras.isEmpty, recorder.isComplete else {
             if let activity { ProcessInfo.processInfo.endActivity(activity) }
             activity = nil
@@ -76,6 +84,10 @@ final class MotionMonitor {
             guard cameras.contains(camera) else { return }
             endings.removeValue(forKey: camera)?.cancel()
             if active.insert(camera).inserted { onAlert() }
+            if !visibleCameras.contains(camera) {
+                acknowledgements.removeValue(forKey: camera)?.cancel()
+                missed.insert(camera)
+            }
         case .stopped(let camera):
             guard active.contains(camera) else { return }
             endings.removeValue(forKey: camera)?.cancel()
@@ -83,6 +95,21 @@ final class MotionMonitor {
                 try? await Task.sleep(for: hold)
                 if !Task.isCancelled { self?.active.remove(camera) }
             }
+        }
+    }
+
+    var visibleCameras: Set<Int> { Set(viewers.filter { $0.value > 0 }.keys) }
+
+    /// Call when a camera appears on screen or leaves it.
+    func viewing(_ camera: Int, _ isVisible: Bool) {
+        viewers[camera, default: 0] += isVisible ? 1 : -1
+        guard isVisible, missed.contains(camera), acknowledgements[camera] == nil else { return }
+        // Stays red for a moment, to show which camera it was.
+        acknowledgements[camera] = Task { [weak self, hold] in
+            try? await Task.sleep(for: hold)
+            guard !Task.isCancelled else { return }
+            self?.missed.remove(camera)
+            self?.acknowledgements[camera] = nil
         }
     }
 

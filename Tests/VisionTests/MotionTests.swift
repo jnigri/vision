@@ -78,4 +78,41 @@ final class MotionTests: XCTestCase {
         monitor.handle(.started(camera: 2))
         XCTAssertEqual(alerts, 2)
     }
+
+    @MainActor
+    func testMissedMotionStaysUntilThatCameraIsLookedAt() async throws {
+        let monitor = MotionMonitor(hold: .milliseconds(100))
+        var alerts = 0
+        monitor.onAlert = { alerts += 1 }
+        monitor.watch([1, 2], on: Recorder())
+        func move(_ camera: Int) {
+            monitor.handle(.started(camera: camera))
+            monitor.handle(.stopped(camera: camera))
+        }
+
+        move(2)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(monitor.active, [])
+        XCTAssertEqual(monitor.alerting, [2], "nobody looked")
+        move(2)
+        XCTAssertEqual(alerts, 2, "new motion is a new alert even if the last one was missed")
+
+        monitor.viewing(1, true)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(monitor.alerting, [2], "another camera was looked at")
+
+        monitor.viewing(2, true)
+        XCTAssertEqual(monitor.alerting, [2], "still shown for a moment")
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(monitor.alerting, [])
+
+        move(2)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(monitor.alerting, [], "was on screen")
+
+        monitor.viewing(2, false)
+        move(2)
+        try await Task.sleep(for: .milliseconds(250))
+        XCTAssertEqual(monitor.alerting, [2])
+    }
 }
